@@ -70,14 +70,16 @@ export default function IndependentRiderVerification({ supabase, phone, onVerifi
   }, [supabase, onVerified])
   useEffect(() => { const timer = window.setTimeout(() => { void refresh() }, 0); return () => window.clearTimeout(timer) }, [refresh])
 
-  async function start(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault()
+  async function openVerification(restart = false) {
     if (!config.appId || !config.publicKey || !config.widgetId) {
       setError('Rider verification is being set up. Please try again later.'); return
     }
     setBusy(true); setError('')
     try {
-      const { data: reference, error: beginError } = await supabase.rpc('begin_independent_rider_verification', { p_phone: savedPhone.trim() })
+      const { data: reference, error: beginError } = await supabase.rpc(
+        restart ? 'restart_independent_rider_verification' : 'begin_independent_rider_verification',
+        { p_phone: savedPhone.trim() },
+      )
       if (beginError) throw beginError
       if (typeof window.KwikParselNative?.postMessage === 'function') {
         const url = new URL('https://identity.dojah.io/')
@@ -106,11 +108,12 @@ export default function IndependentRiderVerification({ supabase, phone, onVerifi
   return <section className="form-card narrow" aria-label="Rider verification">
     <h1>Verify your rider identity</h1>
     <p>Verify a government-issued ID and complete a live face check to receive deliveries.</p>
-    <form className="form-grid" onSubmit={event => void start(event)}>
+    <form className="form-grid" onSubmit={(event: FormEvent<HTMLFormElement>) => { event.preventDefault(); void openVerification() }}>
       <label className="field"><span>Phone number</span><input type="tel" value={savedPhone} onChange={event => setSavedPhone(event.target.value)} required /></label>
       <button className="primary-button" disabled={busy || status === 'verified'}>{busy ? 'Opening verification...' : status === 'failed' ? 'Try verification again' : status === 'pending' ? 'Continue verification' : 'Start verification'}</button>
     </form>
-    {status === 'pending' && <p role="status">Verification pending. Delivery access opens after Dojah confirms all three checks.</p>}
+    {status === 'pending' && <p role="status">Verification pending. Delivery access opens after Dojah confirms your ID and live face checks.</p>}
+    {status === 'pending' && <button className="secondary-button" type="button" disabled={busy} onClick={() => void openVerification(true)}>Start a new verification</button>}
     {browserOpenError && <p role="alert">Could not open your phone browser. Update the Kwik-Parsel app, then try again.</p>}
     {browserOpenError && browserVerificationUrl && <a className="secondary-button" href={browserVerificationUrl} target="_blank" rel="noopener noreferrer">Open verification link</a>}
     {error && <p role="alert">{error}</p>}

@@ -300,6 +300,26 @@ describe('independent rider access', () => {
     expect(await screen.findByText(/We have not received a completed verification result from Dojah yet/)).toBeInTheDocument()
   })
 
+  it('starts a fresh Dojah session when a previous attempt is stuck pending', async () => {
+    const postMessage = vi.fn()
+    window.KwikParselNative = { postMessage }
+    mocks.rpc.mockImplementation(async (name: string) => {
+      if (name === 'my_rider_dashboard_snapshot') return { data: dashboard({ has_role: false, session_active: false }), error: null }
+      if (name === 'my_independent_rider_verification') return { data: [{ status: 'pending', failure_reason: null }], error: null }
+      if (name === 'restart_independent_rider_verification') return { data: 'KWP-RIDER-22222222-2222-4222-8222-222222222222', error: null }
+      return { data: null, error: null }
+    })
+    try {
+      render(<RiderApp />)
+      fireEvent.click(await screen.findByRole('button', { name: 'Start a new verification' }))
+      await waitFor(() => expect(mocks.rpc).toHaveBeenCalledWith('restart_independent_rider_verification', { p_phone: '08012345678' }))
+      expect(postMessage).toHaveBeenCalledWith(JSON.stringify({
+        type: 'verification:open', widgetId: import.meta.env.VITE_DOJAH_RIDER_WIDGET_ID,
+        referenceId: 'KWP-RIDER-22222222-2222-4222-8222-222222222222',
+      }))
+    } finally { delete window.KwikParselNative }
+  })
+
   it('asks the Android app to open Dojah in the phone browser', async () => {
     const postMessage = vi.fn()
     window.KwikParselNative = { postMessage }
