@@ -300,6 +300,26 @@ describe('independent rider access', () => {
     expect(await screen.findByText(/We have not received a completed verification result from Dojah yet/)).toBeInTheDocument()
   })
 
+  it('asks the Android app to open Dojah in the phone browser', async () => {
+    const postMessage = vi.fn()
+    window.KwikParselNative = { postMessage }
+    mocks.rpc.mockImplementation(async (name: string) => {
+      if (name === 'my_rider_dashboard_snapshot') return { data: dashboard({ has_role: false, session_active: false }), error: null }
+      if (name === 'my_independent_rider_verification') return { data: [], error: null }
+      if (name === 'begin_independent_rider_verification') return { data: 'KWP-RIDER-11111111-1111-4111-8111-111111111111', error: null }
+      return { data: null, error: null }
+    })
+    try {
+      render(<RiderApp />)
+      fireEvent.click(await screen.findByRole('button', { name: 'Start verification' }))
+      await waitFor(() => expect(postMessage).toHaveBeenCalledWith(JSON.stringify({
+        type: 'verification:open', widgetId: '6afc066b237ebe7ed64196a9',
+        referenceId: 'KWP-RIDER-11111111-1111-4111-8111-111111111111',
+      })))
+      expect(screen.queryByRole('link', { name: 'Open verification link' })).not.toBeInTheDocument()
+    } finally { delete window.KwikParselNative }
+  })
+
   it('shows only its matched direct offer and accepts it at the fixed price', async () => {
     mocks.rpc.mockImplementation(async (name: string) => {
       if (name === 'my_rider_dashboard_snapshot') return { data: dashboard(), error: null }

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState, type FormEvent } from 'react'
+import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
 import type { SupabaseClient } from '@supabase/supabase-js'
 
 type ConnectInstance = { setup(): void; open(): void }
@@ -34,6 +34,21 @@ export default function IndependentRiderVerification({ supabase, phone, onVerifi
   const [checkMessage, setCheckMessage] = useState('')
   const [savedPhone, setSavedPhone] = useState(phone)
   const [browserVerificationUrl, setBrowserVerificationUrl] = useState('')
+  const [browserOpenError, setBrowserOpenError] = useState(false)
+  const openTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
+
+  useEffect(() => {
+    const onOpenResult = (event: Event) => {
+      if (openTimer.current) clearTimeout(openTimer.current)
+      openTimer.current = null
+      if (!(event as CustomEvent<{ opened: boolean }>).detail?.opened) setBrowserOpenError(true)
+    }
+    window.addEventListener('kwik-parsel:verification', onOpenResult)
+    return () => {
+      window.removeEventListener('kwik-parsel:verification', onOpenResult)
+      if (openTimer.current) clearTimeout(openTimer.current)
+    }
+  }, [])
 
   const refresh = useCallback(async (showResult = false) => {
     if (showResult) { setChecking(true); setCheckMessage(''); setError('') }
@@ -69,8 +84,10 @@ export default function IndependentRiderVerification({ supabase, phone, onVerifi
         url.searchParams.set('widget_id', config.widgetId)
         url.searchParams.set('reference_id', String(reference))
         setBrowserVerificationUrl(url.toString())
+        setBrowserOpenError(false)
         setStatus('pending')
-        window.location.assign(url.toString())
+        window.KwikParselNative.postMessage(JSON.stringify({ type: 'verification:open', widgetId: config.widgetId, referenceId: String(reference) }))
+        openTimer.current = setTimeout(() => setBrowserOpenError(true), 4000)
         return
       }
       await loadWidget()
@@ -94,7 +111,8 @@ export default function IndependentRiderVerification({ supabase, phone, onVerifi
       <button className="primary-button" disabled={busy || status === 'verified'}>{busy ? 'Opening verification...' : status === 'failed' ? 'Try verification again' : status === 'pending' ? 'Continue verification' : 'Start verification'}</button>
     </form>
     {status === 'pending' && <p role="status">Verification pending. Delivery access opens after Dojah confirms all three checks.</p>}
-    {browserVerificationUrl && <a className="secondary-button" href={browserVerificationUrl}>Open verification in browser</a>}
+    {browserOpenError && <p role="alert">Could not open your phone browser. Update the Kwik-Parsel app, then try again.</p>}
+    {browserOpenError && browserVerificationUrl && <a className="secondary-button" href={browserVerificationUrl} target="_blank" rel="noopener noreferrer">Open verification link</a>}
     {error && <p role="alert">{error}</p>}
     <button className="secondary-button" type="button" disabled={checking} onClick={() => void refresh(true)}>{checking ? 'Checking...' : 'Check verification status'}</button>
     {checkMessage && <p role="status">{checkMessage}</p>}

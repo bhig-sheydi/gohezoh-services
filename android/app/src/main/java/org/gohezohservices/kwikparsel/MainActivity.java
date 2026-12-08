@@ -295,6 +295,7 @@ public final class MainActivity extends Activity {
             JSONObject message = new JSONObject(data);
             requestedType = message.optString("type");
             switch (requestedType) {
+                case "verification:open": openRiderVerification(message); break;
                 case "rider:status": sendRiderStatus(); break;
                 case "admin:poll-status": adminPollStatus(); break;
                 case "admin:enable-poll": enableAdminPoll(); break;
@@ -352,6 +353,29 @@ public final class MainActivity extends Activity {
                 sendAdminPollEvent("error", null, "Phone alerts could not be started.");
             else sendRiderEvent(false, "Phone tracking request was invalid");
         }
+    }
+
+    private void openRiderVerification(JSONObject message) {
+        String widgetId = message.optString("widgetId");
+        String referenceId = message.optString("referenceId");
+        if (!widgetId.matches("[0-9a-f]{24}") || !referenceId.matches("KWP-RIDER-[0-9a-f-]{36}")) {
+            sendVerificationOpenResult(false);
+            return;
+        }
+        Uri url = Uri.parse("https://identity.dojah.io/").buildUpon()
+            .appendQueryParameter("widget_id", widgetId)
+            .appendQueryParameter("reference_id", referenceId).build();
+        try {
+            startActivity(new Intent(Intent.ACTION_VIEW, url).addCategory(Intent.CATEGORY_BROWSABLE));
+            sendVerificationOpenResult(true);
+        } catch (Exception error) {
+            sendVerificationOpenResult(false);
+        }
+    }
+
+    private void sendVerificationOpenResult(boolean opened) {
+        try { sendEvent("kwik-parsel:verification", new JSONObject().put("opened", opened)); }
+        catch (Exception ignored) { /* The link remains available in the page. */ }
     }
 
     private boolean hasLocationPermission() {
