@@ -5,7 +5,7 @@ export type DojahRiderEvent = {
   value?: unknown
   status?: unknown
   verification_status?: unknown
-  data?: { government_data?: { status?: unknown }; selfie?: { status?: unknown }; address?: { status?: unknown } }
+  data?: { id?: { status?: unknown }; government_data?: { status?: unknown }; selfie?: { status?: unknown }; address?: { status?: unknown } }
 }
 
 export function assessDojahRiderEvent(event: DojahRiderEvent, widgetId: string): 'passed' | 'failed' | 'pending' {
@@ -13,9 +13,7 @@ export function assessDojahRiderEvent(event: DojahRiderEvent, widgetId: string):
     || !/^KWP-RIDER-[0-9a-f-]{36}$/.test(event.reference_id)) return 'failed'
   if (event.verification_status === 'Pending' || event.verification_status === 'Ongoing') return 'pending'
   if (event.verification_status !== 'Completed' || event.status !== true
-    || String(event.id_type).toUpperCase() !== 'NIN' || !/^[0-9]{11}$/.test(String(event.value ?? ''))
-    || event.data?.government_data?.status !== true || event.data?.selfie?.status !== true
-    || event.data?.address?.status !== true) return 'failed'
+    || event.data?.id?.status !== true || event.data?.selfie?.status !== true) return 'failed'
   return 'passed'
 }
 

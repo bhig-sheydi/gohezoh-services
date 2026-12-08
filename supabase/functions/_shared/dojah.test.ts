@@ -3,13 +3,14 @@ import { webcrypto } from 'node:crypto'
 import { assessDojahRiderEvent, verifyDojahSignature } from './dojah'
 
 const valid = { reference_id: 'KWP-RIDER-12345678-1234-1234-1234-123456789abc', widget_id: 'rider-flow',
-  id_type: 'NIN', value: '12345678901', status: true, verification_status: 'Completed',
-  data: { government_data: { status: true }, selfie: { status: true }, address: { status: true } } }
+  status: true, verification_status: 'Completed', data: { id: { status: true }, selfie: { status: true } } }
 describe('Dojah rider verification', () => {
-  it('requires NIN, selfie and address to pass', () => {
+  it('requires the configured government ID and liveness checks to pass', () => {
     expect(assessDojahRiderEvent(valid, 'rider-flow')).toBe('passed')
-    expect(assessDojahRiderEvent({ ...valid, data: { ...valid.data, address: { status: false } } }, 'rider-flow')).toBe('failed')
-    expect(assessDojahRiderEvent({ ...valid, id_type: 'BVN' }, 'rider-flow')).toBe('failed')
+    expect(assessDojahRiderEvent({ ...valid, data: { ...valid.data, id: { status: false } } }, 'rider-flow')).toBe('failed')
+    expect(assessDojahRiderEvent({ ...valid, data: { ...valid.data, selfie: { status: false } } }, 'rider-flow')).toBe('failed')
+    expect(assessDojahRiderEvent({ ...valid, data: {} }, 'rider-flow')).toBe('failed')
+    expect(assessDojahRiderEvent({ ...valid, status: false }, 'rider-flow')).toBe('failed')
     expect(assessDojahRiderEvent({ ...valid, verification_status: 'Pending' }, 'rider-flow')).toBe('pending')
     expect(assessDojahRiderEvent(valid, 'other-flow')).toBe('failed')
   })

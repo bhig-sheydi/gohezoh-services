@@ -22,7 +22,7 @@ Deno.serve(async request => {
     { auth: { persistSession: false } })
   const { error } = await admin.rpc('finish_independent_rider_verification', {
     p_reference: event.reference_id, p_passed: outcome === 'passed',
-    p_reason: outcome === 'failed' ? 'NIN, face, or address verification did not pass' : null,
+    p_reason: outcome === 'failed' ? 'Government ID or liveness verification did not pass' : null,
   })
   if (error) { console.error('Dojah rider verification update failed', error); return new Response('Retry later', { status: 503 }) }
   return Response.json({ received: true })

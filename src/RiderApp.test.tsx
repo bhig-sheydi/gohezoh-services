@@ -283,7 +283,7 @@ describe('independent rider access', () => {
     })
     render(<RiderApp />)
     expect(await screen.findByRole('heading', { name: 'Verify your rider identity' })).toBeInTheDocument()
-    expect(screen.getByText(/NIN, live face and address checks/)).toBeInTheDocument()
+    expect(screen.getByText(/Verify a government-issued ID and complete a live face check/)).toBeInTheDocument()
     expect(screen.queryByRole('combobox', { name: 'Company' })).not.toBeInTheDocument()
     expect(mocks.rpc).not.toHaveBeenCalledWith('register_independent_rider', expect.anything())
     expect(mocks.signOut).not.toHaveBeenCalled()
@@ -313,7 +313,7 @@ describe('independent rider access', () => {
       render(<RiderApp />)
       fireEvent.click(await screen.findByRole('button', { name: 'Start verification' }))
       await waitFor(() => expect(postMessage).toHaveBeenCalledWith(JSON.stringify({
-        type: 'verification:open', widgetId: '6afc066b237ebe7ed64196a9',
+        type: 'verification:open', widgetId: import.meta.env.VITE_DOJAH_RIDER_WIDGET_ID,
         referenceId: 'KWP-RIDER-11111111-1111-4111-8111-111111111111',
       })))
       expect(screen.queryByRole('link', { name: 'Open verification link' })).not.toBeInTheDocument()

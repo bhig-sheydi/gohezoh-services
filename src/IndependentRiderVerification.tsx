@@ -105,7 +105,7 @@ export default function IndependentRiderVerification({ supabase, phone, onVerifi
 
   return <section className="form-card narrow" aria-label="Rider verification">
     <h1>Verify your rider identity</h1>
-    <p>Complete your NIN, live face and address checks to receive deliveries.</p>
+    <p>Verify a government-issued ID and complete a live face check to receive deliveries.</p>
     <form className="form-grid" onSubmit={event => void start(event)}>
       <label className="field"><span>Phone number</span><input type="tel" value={savedPhone} onChange={event => setSavedPhone(event.target.value)} required /></label>
       <button className="primary-button" disabled={busy || status === 'verified'}>{busy ? 'Opening verification...' : status === 'failed' ? 'Try verification again' : status === 'pending' ? 'Continue verification' : 'Start verification'}</button>
