@@ -30,16 +30,28 @@ export default function IndependentRiderVerification({ supabase, phone, onVerifi
   const [status, setStatus] = useState('')
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
+  const [checking, setChecking] = useState(false)
+  const [checkMessage, setCheckMessage] = useState('')
   const [savedPhone, setSavedPhone] = useState(phone)
   const [browserVerificationUrl, setBrowserVerificationUrl] = useState('')
 
-  const refresh = useCallback(async () => {
-    const { data, error: checkError } = await supabase.rpc('my_independent_rider_verification')
-    if (checkError) { setError(checkError.message); return }
-    const record = Array.isArray(data) ? data[0] : null
-    setStatus(record?.status ?? '')
-    if (record?.status === 'verified') await onVerified()
-    if (record?.status === 'failed') setError(record.failure_reason ?? 'Verification did not pass. Try again.')
+  const refresh = useCallback(async (showResult = false) => {
+    if (showResult) { setChecking(true); setCheckMessage(''); setError('') }
+    try {
+      const { data, error: checkError } = await supabase.rpc('my_independent_rider_verification')
+      if (checkError) { setError(checkError.message); return }
+      const record = Array.isArray(data) ? data[0] : null
+      setStatus(record?.status ?? '')
+      if (showResult) setCheckMessage(record?.status === 'pending'
+        ? 'Still pending. We have not received a completed verification result from Dojah yet.'
+        : record?.status === 'verified' ? 'Verification approved.'
+        : record?.status === 'failed' ? 'Verification did not pass. You can try again.'
+        : 'No verification request found. Start verification above.')
+      if (record?.status === 'verified') await onVerified()
+      if (record?.status === 'failed') setError(record.failure_reason ?? 'Verification did not pass. Try again.')
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : 'Could not check verification status')
+    } finally { if (showResult) setChecking(false) }
   }, [supabase, onVerified])
   useEffect(() => { const timer = window.setTimeout(() => { void refresh() }, 0); return () => window.clearTimeout(timer) }, [refresh])
 
@@ -84,6 +96,7 @@ export default function IndependentRiderVerification({ supabase, phone, onVerifi
     {status === 'pending' && <p role="status">Verification pending. Delivery access opens after Dojah confirms all three checks.</p>}
     {browserVerificationUrl && <a className="secondary-button" href={browserVerificationUrl}>Open verification in browser</a>}
     {error && <p role="alert">{error}</p>}
-    <button className="secondary-button" type="button" onClick={() => void refresh()}>Check verification status</button>
+    <button className="secondary-button" type="button" disabled={checking} onClick={() => void refresh(true)}>{checking ? 'Checking...' : 'Check verification status'}</button>
+    {checkMessage && <p role="status">{checkMessage}</p>}
   </section>
 }

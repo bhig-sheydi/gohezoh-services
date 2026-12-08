@@ -289,6 +289,17 @@ describe('independent rider access', () => {
     expect(mocks.signOut).not.toHaveBeenCalled()
   })
 
+  it('explains a pending verification when the rider checks its status', async () => {
+    mocks.rpc.mockImplementation(async (name: string) => {
+      if (name === 'my_rider_dashboard_snapshot') return { data: dashboard({ has_role: false, session_active: false }), error: null }
+      if (name === 'my_independent_rider_verification') return { data: [{ status: 'pending', failure_reason: null }], error: null }
+      return { data: null, error: null }
+    })
+    render(<RiderApp />)
+    fireEvent.click(await screen.findByRole('button', { name: 'Check verification status' }))
+    expect(await screen.findByText(/We have not received a completed verification result from Dojah yet/)).toBeInTheDocument()
+  })
+
   it('shows only its matched direct offer and accepts it at the fixed price', async () => {
     mocks.rpc.mockImplementation(async (name: string) => {
       if (name === 'my_rider_dashboard_snapshot') return { data: dashboard(), error: null }
